@@ -91,7 +91,8 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     var node = e.target && e.target.closest ? e.target.closest('.blk,.mark') : null;
     if (!node || !node.dataset.id) return;
-    // 任何日期都能长按；「放弃 / 延迟完成 / 移到以后」由面板按是否为过去日自行取舍
+    // 任何日期都能长按；「放弃 / 延迟完成 / 移到以后」由面板按是否为过去日、
+    // 或这条是否从别处挪来（movedFrom）自行取舍
 
     press.id = node.dataset.id;
     press.x = e.clientX;

@@ -39,11 +39,13 @@
   function itemsOf(t) {
     var list = [];
     var past = t.date < U.todayKey();
-    if (past) {
+    // 从别处挪来的任务，哪怕落在以后，本质还是旧账，照样给全套标记
+    var marks = past || !!t.movedFrom;
+    if (marks) {
       if (!t.done && !t.dropped) {
         list.push({ k: 'move', label: '移到以后…', hint: '换一天再做，原位留个浅色印记' });
         var undone = DM.store.tasksOn(t.date).filter(function (x) { return !x.done && !x.dropped; });
-        if (undone.length > 1) {
+        if (past && undone.length > 1) {
           list.push({
             k: 'moveall', label: '这天没做的 ' + undone.length + ' 件都挪走…',
             hint: '一次搬完，原位各留一个印记'
@@ -54,7 +56,10 @@
         list.push({ k: 'drop', label: '放弃', hint: '不做了，日历上标灰点' });
       }
       if (!(t.done && t.delayed)) {
-        list.push({ k: 'delayed', label: '已延迟完成', hint: '后来补上了，日历上标黄点' });
+        list.push({
+          k: 'delayed', label: '已延迟完成',
+          hint: past ? '后来补上了，日历上标黄点' : '这次补上了，日历上标黄点'
+        });
       }
       if (t.dropped || t.delayed) {
         list.push({ k: 'reset', label: '恢复正常', hint: '清掉标记，回到未完成' });
@@ -150,13 +155,25 @@
     mode = 'ghost';
     moveCtx = null;
 
-    var state = t.dropped ? '已放弃' : (t.done ? '已延迟完成' : '已移动');
+    var state = t.dropped ? '已放弃' : (t.done ? (t.delayed ? '已延迟完成' : '已完成') : '已移动');
     head(t.title, U.fmtDayTitle(originDate) + ' 挪到了 ' + U.fmtDayTitle(t.date) + ' · ' + state);
-    fillList([
+
+    var items = [
       { k: 'goto', label: '去 ' + U.fmtDayTitle(t.date) + ' 看看', hint: '跳到它现在待的那天' },
-      { k: 'unmove', label: '放回 ' + U.fmtDayTitle(originDate), hint: '撤销平移，印记消失' },
-      { k: 'edit', label: '编辑事项', hint: '' }
-    ]);
+      { k: 'unmove', label: '放回 ' + U.fmtDayTitle(originDate), hint: '撤销平移，印记消失' }
+    ];
+    // 印记也能直接改状态：原地就是旧账，不必先跳过去
+    if (!(t.done && t.delayed)) {
+      items.push({ k: 'delayed', label: '已延迟完成', hint: '算作补上了，印记变黄' });
+    }
+    if (t.dropped || t.delayed) {
+      items.push({ k: 'reset', label: '恢复正常', hint: '清掉标记，回到未完成' });
+    }
+    if (!t.dropped) {
+      items.push({ k: 'drop', label: '放弃', hint: '不做了，印记标灰' });
+    }
+    items.push({ k: 'edit', label: '编辑事项', hint: '' });
+    fillList(items);
     show();
   }
 
@@ -182,9 +199,15 @@
     moveCtx = { ids: ids.slice(), from: from };
 
     var t = ids.length === 1 ? DM.store.getTask(ids[0]) : null;
-    head(t ? t.title : ids.length + ' 件没做的事',
-      t ? '从 ' + U.fmtDayTitle(from) + ' 挪走，原位留个印记'
-        : '把 ' + U.fmtDayTitle(from) + ' 没做的 ' + ids.length + ' 件一起挪走');
+    var headSub = '';
+    if (t) {
+      headSub = t.movedFrom
+        ? '再往后挪，印记还在 ' + U.fmtDayTitle(t.movedFrom)
+        : '从 ' + U.fmtDayTitle(from) + ' 挪走，原位留个印记';
+    } else {
+      headSub = '把 ' + U.fmtDayTitle(from) + ' 没做的 ' + ids.length + ' 件一起挪走';
+    }
+    head(t ? t.title : ids.length + ' 件没做的事', headSub);
 
     var base = from < U.todayKey() ? U.todayKey() : from;
     var quick = [];

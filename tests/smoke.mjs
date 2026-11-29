@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261124a';
+const VERSION = '20261124b';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -748,6 +748,72 @@ $('#drDelete').click();
 await sleep(220);
 eq('删掉后原位不补新实例', DM.repeat.ensure(E0, E0), 0);
 eq('系列也排除了原日期', DM.repeat.get(sidD).exdates.indexOf(E0) >= 0, true);
+
+console.log('\n\x1b[1m25. 平移后的任务仍可标状态\x1b[0m');
+DM.store.clearAll();
+const MP0 = U.addDays(today, -5);
+const MT1 = U.addDays(today, 1);
+const MT2 = U.addDays(today, 2);
+DM.store.upsert({ id: 'mv1', date: MP0, start: '09:00', duration: 60, title: '补交材料', domain: 'work', remind: { before: -1 } });
+DM.store.moveTo('mv1', MT1);
+DM.day.go(MT1);
+await sleep(90);
+eq('目标日有这条', $$('#blocks .blk').length, 1);
+
+longPress($('#blocks .blk'));
+await sleep(520);
+ok('移来的未来任务能给「已延迟完成」', !!$('#sheetList .sheet-item[data-k="delayed"]'));
+ok('移来的未来任务能给「放弃」', !!$('#sheetList .sheet-item[data-k="drop"]'));
+ok('移来的未来任务能给「移到以后」', !!$('#sheetList .sheet-item[data-k="move"]'));
+ok('未来日不给批量挪走', !$('#sheetList .sheet-item[data-k="moveall"]'));
+$('#sheetList .sheet-item[data-k="delayed"]').click();
+await sleep(280);
+eq('标记后算完成', DM.store.getTask('mv1').delayed, true);
+eq('目标日这块标成延迟完成', $$('#blocks .blk.late').length, 1);
+
+DM.day.go(MP0);
+await sleep(120);
+eq('原位印记变黄', $$('#blocks .mark.ghost.late').length, 1);
+eq('印记文案是已延迟完成', $('#blocks .mark.ghost .g-tag').textContent, '已延迟完成');
+
+/* 印记面板本身也能改状态，不用先跳过去 */
+longPress($('#blocks .mark.ghost'));
+await sleep(520);
+ok('印记面板有「恢复正常」', !!$('#sheetList .sheet-item[data-k="reset"]'));
+$('#sheetList .sheet-item[data-k="reset"]').click();
+await sleep(280);
+eq('恢复正常', DM.store.getTask('mv1').delayed, false);
+eq('印记回到已移动', $('#blocks .mark.ghost .g-tag').textContent, '已移动');
+
+longPress($('#blocks .mark.ghost'));
+await sleep(520);
+$('#sheetList .sheet-item[data-k="drop"]').click();
+await sleep(280);
+eq('印记面板可标放弃', DM.store.getTask('mv1').dropped, true);
+eq('印记文案变已放弃', $('#blocks .mark.ghost .g-tag').textContent, '已放弃');
+DM.store.clearMarks('mv1');
+
+/* 普通的未来任务不该拿到这些项，防回归 */
+DM.store.upsert({ id: 'fut1', date: MT2, start: '11:00', duration: 30, title: '明天的会', domain: 'work', remind: { before: -1 } });
+DM.day.go(MT2);
+await sleep(90);
+longPress($('#blocks .blk'));
+await sleep(520);
+ok('普通未来任务仍不给放弃', !$('#sheetList .sheet-item[data-k="drop"]'));
+ok('普通未来任务仍不给延迟', !$('#sheetList .sheet-item[data-k="delayed"]'));
+DM.sheet.close();
+await sleep(260);
+
+/* 移来的再往后挪，印记仍留在最早那天 */
+DM.store.moveTo('mv1', MT2);
+eq('再挪印记仍在最早那天', DM.store.getTask('mv1').movedFrom, MP0);
+DM.day.go(MP0);
+await sleep(90);
+eq('原位仍只有一枚印记', $$('#blocks .mark.ghost').length, 1);
+ok('印记指向最新日期', /→/.test($('#blocks .mark.ghost .g-to').textContent));
+DM.store.clearAll();
+DM.day.go(today);
+await sleep(90);
 
 console.log('\n\x1b[1m24. 版本号一致性\x1b[0m');
 const vers = new Set(Array.from(html.matchAll(/\?v=([a-z0-9]+)/g)).map(m => m[1]));
