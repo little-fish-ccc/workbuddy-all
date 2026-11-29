@@ -44,6 +44,13 @@
     return 4;
   }
 
+  /* 当天总时长：8 小时算满格 */
+  function durTxt(min) {
+    var h = Math.floor(min / 60), mm = min % 60;
+    if (!h) return mm + ' 分钟';
+    return h + ' 小时' + (mm ? ' ' + mm + ' 分' : '');
+  }
+
   function render() {
     var y = view.y, m = view.m;
     el.title.textContent = y + '年' + (m + 1) + '月';
@@ -72,7 +79,8 @@
       if (key === today) cls += ' today';
       if (key === selected) cls += ' sel';
 
-      var pct = st.totalMin ? Math.min(100, Math.round(st.totalMin / 480 * 100)) : 0;
+      var heat = st.totalMin ? heatOf(st.totalMin) : 0;
+      var pct = heat ? Math.min(100, Math.round(st.totalMin / 480 * 100)) : 0;
 
       /* 状态各一枚小圆点，同时存在就一起排 */
       var dots = '';
@@ -81,10 +89,15 @@
       if (st.dropped) dots += '<i class="dot g"></i>';
       if (st.delayed) dots += '<i class="dot y"></i>';
 
+      /* 圆点行与时长条各自固定占位，格子之间才对得齐 */
+      var heatHtml = '<div class="heat' + (heat ? ' h' + heat + ' on' : '') + '"' +
+        (heat ? ' title="当天共 ' + durTxt(st.totalMin) + '" aria-label="当天共 ' + durTxt(st.totalMin) + '"' : '') +
+        '>' + (heat ? '<i style="width:' + Math.max(8, pct) + '%"></i>' : '') + '</div>';
+
       html += '<div class="' + cls + '" data-date="' + key + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
-        (dots ? '<div class="dots">' + dots + '</div>' : '') +
-        (st.totalMin ? '<div class="heat"><i style="width:' + Math.max(12, pct) + '%"></i></div>' : '') +
+        '<div class="dots">' + dots + '</div>' +
+        heatHtml +
         '</div>';
     }
     el.grid.innerHTML = html;

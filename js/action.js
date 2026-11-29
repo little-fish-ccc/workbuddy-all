@@ -132,7 +132,7 @@
     mode = 'task';
     moveCtx = null;
 
-    var stateTxt = t.dropped ? '已放弃' :
+    var stateTxt = t.dropped ? (t.autoDropped ? '过期自动放弃' : '已放弃') :
       (t.done ? (t.delayed ? '延迟完成' : '已完成') : '未完成');
     var stxt = U.fmtDayTitle(t.date) + ' · ' + t.start + ' · ' + stateTxt;
     if (t.movedFrom) stxt += ' · 由 ' + U.fmtDayTitle(t.movedFrom) + ' 移来';

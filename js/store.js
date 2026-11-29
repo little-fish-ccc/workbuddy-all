@@ -79,7 +79,8 @@
   ];
   var DEFAULT_SETTINGS = {
     dayStart: '06:00', dayEnd: '24:00', notify: true, sound: true,
-    showDone: true, defaultRemind: 10, firstRun: true
+    showDone: true, defaultRemind: 10, firstRun: true,
+    autoDropRepeat: true, autoDropUntil: ''      // 重复过期自动放弃；已结算到的日期
   };
 
   function uid() {
@@ -355,6 +356,7 @@
     t.delayed = false;
     t.done = false;
     t.doneAt = null;
+    delete t.autoDropped;            // 手动恢复后，别再被当作「过期自动放弃」
     if (t.subs && t.subs.length) {
       t.subs.forEach(function (s) { s.done = false; s.doneAt = null; });
     }

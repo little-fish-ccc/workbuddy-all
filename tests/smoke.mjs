@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261124b';
+const VERSION = '20261130a';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -811,6 +811,66 @@ DM.day.go(MP0);
 await sleep(90);
 eq('原位仍只有一枚印记', $$('#blocks .mark.ghost').length, 1);
 ok('印记指向最新日期', /→/.test($('#blocks .mark.ghost .g-to').textContent));
+DM.store.clearAll();
+DM.day.go(today);
+await sleep(90);
+
+console.log('\n\x1b[1m26. 重复过期自动放弃\x1b[0m');
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropRepeat: true, autoDropUntil: '' });
+const AU1 = U.addDays(today, -2);
+const AU2 = U.addDays(today, -1);
+DM.store.upsert({ id: 'rp1', date: AU2, start: '09:00', duration: 30, title: '晨跑', domain: 'health', seriesId: 's1', remind: { before: -1 } });
+DM.store.upsert({ id: 'rp2', date: AU2, start: '10:00', duration: 30, title: '读书', domain: 'study', seriesId: 's1', remind: { before: -1 } });
+DM.store.toggle('rp2');
+DM.store.upsert({ id: 'rp3', date: AU1, start: '11:00', duration: 30, title: '喝水', domain: 'health', seriesId: 's1', remind: { before: -1 } });
+DM.store.upsert({ id: 'np1', date: AU2, start: '12:00', duration: 30, title: '一次性的事', domain: 'work', remind: { before: -1 } });
+
+eq('首次结算只算昨天，命中 1 条', DM.repeat.settle(), 1);
+eq('昨天没勾的变放弃', DM.store.getTask('rp1').dropped, true);
+ok('留下自动痕迹', DM.store.getTask('rp1').autoDropped === true);
+eq('已勾的不动', !!DM.store.getTask('rp2').dropped, false);
+eq('前天的不追溯', !!DM.store.getTask('rp3').dropped, false);
+eq('普通任务不动', !!DM.store.getTask('np1').dropped, false);
+eq('结算日期推进到今天', DM.store.settings().autoDropUntil, today);
+eq('同一天再结算不重复', DM.repeat.settle(), 0);
+
+/* 手动恢复过的不该被反复标灰 */
+DM.store.clearMarks('rp1');
+eq('恢复成未完成', DM.store.getTask('rp1').dropped, false);
+ok('自动痕迹清掉', DM.store.getTask('rp1').autoDropped === undefined);
+eq('再结算也不碰它', DM.repeat.settle(), 0);
+
+/* 断档几天再打开：补齐这几天 */
+DM.store.saveSettings({ autoDropUntil: U.addDays(today, -3) });
+eq('补齐三天，命中 2 条', DM.repeat.settle(), 2);
+eq('昨天那条被补标', DM.store.getTask('rp1').dropped, true);
+eq('前天那条也被补标', DM.store.getTask('rp3').dropped, true);
+
+/* 标记后日视图是灰块、月历是灰点 */
+DM.day.go(AU1);
+await sleep(120);
+ok('航道里这块标了放弃', $('#blocks .blk').classList.contains('dropped'));
+DM.month.render();
+ok('月历那天有灰点', doc.querySelectorAll('.mcell[data-date="' + AU1 + '"] .dot.g').length === 1);
+
+/* 关掉开关就不再自动标 */
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropRepeat: false, autoDropUntil: '' });
+DM.store.upsert({ id: 'rp4', date: AU2, start: '09:00', duration: 30, title: '拉伸', domain: 'health', seriesId: 's2', remind: { before: -1 } });
+eq('开关关掉返回 0', DM.repeat.settle(), 0);
+eq('任务仍是未完成', !!DM.store.getTask('rp4').dropped, false);
+DM.store.saveSettings({ autoDropRepeat: true });
+eq('重新打开后补标', DM.repeat.settle(), 1);
+
+/* 今天和以后的重复任务不该被提前放弃 */
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropUntil: '' });
+DM.store.upsert({ id: 'rp5', date: today, start: '20:00', duration: 30, title: '今天的事', domain: 'work', seriesId: 's3', remind: { before: -1 } });
+DM.store.upsert({ id: 'rp6', date: MT1, start: '20:00', duration: 30, title: '明天的事', domain: 'work', seriesId: 's3', remind: { before: -1 } });
+eq('今天和明天都不动', DM.repeat.settle(), 0);
+eq('今天仍算未完成', !!DM.store.getTask('rp5').dropped, false);
+eq('明天仍算未完成', !!DM.store.getTask('rp6').dropped, false);
 DM.store.clearAll();
 DM.day.go(today);
 await sleep(90);

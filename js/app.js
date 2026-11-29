@@ -135,6 +135,20 @@
       DM.store.saveSettings({ showDone: this.checked });
       DM.day.render();
     });
+    if ($('sAutoDrop')) {
+      $('sAutoDrop').addEventListener('change', function () {
+        DM.store.saveSettings({ autoDropRepeat: this.checked });
+        if (this.checked) {
+          // 刚打开开关：只结算昨天，别把关闭期间积压的一起翻旧账
+          DM.store.saveSettings({ autoDropUntil: U.addDays(U.todayKey(), -1) });
+          var n = DM.repeat ? DM.repeat.settle() : 0;
+          DM.day.render();
+          if (DM.state.view === 'month') DM.month.render();
+          banner.refresh();
+          if (DM.toast) DM.toast('重复过期自动放弃', n ? '刚标记了 ' + n + ' 条' : '从明天起生效');
+        }
+      });
+    }
     startSel.addEventListener('change', function () {
       DM.store.saveSettings({ dayStart: this.value });
       DM.day.render();
@@ -162,6 +176,7 @@
     $('sNotify').checked = !!s.notify;
     $('sSound').checked = !!s.sound;
     $('sShowDone').checked = !!s.showDone;
+    if ($('sAutoDrop')) $('sAutoDrop').checked = s.autoDropRepeat !== false;
     $('sDayStart').value = s.dayStart;
     $('sDayEnd').value = s.dayEnd;
     $('settings').classList.add('open');
@@ -271,9 +286,21 @@
   }
   DM.catchUpRepeat = catchUpRepeat;
 
+  var settledKey = '';
+  function settleRepeat() {
+    if (!DM.repeat) return 0;
+    var t = U.todayKey();
+    if (settledKey === t) return 0;      // 一天只结算一次
+    var n = DM.repeat.settle();
+    settledKey = t;
+    return n;
+  }
+  DM.settleRepeat = settleRepeat;
+
   function boot() {
     DM.store.init();
     catchUpRepeat();
+    settleRepeat();
     DM.editor.init();
     if (DM.sheet) DM.sheet.init();
     DM.day.init();
@@ -312,10 +339,26 @@
       });
     }
 
+    /* 页面一直开着也要跨天结算 */
+    var lastDay = U.todayKey();
+    setInterval(function () {
+      var t = U.todayKey();
+      if (t === lastDay) return;
+      lastDay = t;
+      catchUpRepeat();
+      if (settleRepeat()) {
+        if (DM.state.followToday) { DM.state.date = t; DM.day.setDate(t); }
+        else DM.day.render();
+        if (DM.state.view === 'month') DM.month.render();
+        banner.refresh();
+      }
+    }, 60000);
+
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
         var t = U.todayKey();
         catchUpRepeat();
+        settleRepeat();
         if (DM.state.followToday && DM.state.date !== t) {
           DM.state.date = t;
           DM.day.setDate(t);

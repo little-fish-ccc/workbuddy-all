@@ -289,6 +289,33 @@
     return s;
   }
 
+  /* 过期结算：重复事项过了当天还没勾，自动记为「已放弃」。
+   * 只结算「上次结算之后、今天之前」这几天，一天只结一次——
+   * 这样手动恢复过的条目不会被反复标灰。 */
+  function settle() {
+    var s = DM.store.settings();
+    if (!s.autoDropRepeat) return 0;
+    var tk = U.todayKey();
+    var from = s.autoDropUntil || U.addDays(tk, -1);   // 头一次只算昨天，不追溯历史
+    if (from >= tk) return 0;
+
+    var hit = 0;
+    db().tasks.forEach(function (t) {
+      if (!t.seriesId) return;
+      if (t.date < from || t.date >= tk) return;
+      if (t.done || t.dropped) return;
+      t.dropped = true;
+      t.delayed = false;
+      t.droppedAt = Date.now();
+      t.autoDropped = true;
+      t.updatedAt = Date.now();
+      hit++;
+    });
+
+    DM.store.saveSettings({ autoDropUntil: tk });
+    return hit;
+  }
+
   DM.repeat = {
     match: match,
     ensure: ensure,
@@ -301,6 +328,7 @@
     end: end,
     removeSeries: removeSeries,
     describe: describe,
+    settle: settle,
     weekdayOf: weekdayOf,
     WEEK_CN: WEEK_CN
   };
