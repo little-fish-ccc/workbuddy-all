@@ -352,6 +352,7 @@
   function clearMarks(id) {
     var t = getTask(id);
     if (!t) return null;
+    if (t.autoDropped) t.keepOpen = true;   // 你亲手恢复的，过期结算别再标回去
     t.dropped = false;
     t.delayed = false;
     t.done = false;

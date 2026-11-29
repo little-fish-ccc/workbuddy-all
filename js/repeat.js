@@ -289,21 +289,42 @@
     return s;
   }
 
+  var LOOKBACK = 92;        // 过期结算最多回看这么多天，再早的不翻旧账
+
   /* 过期结算：重复事项过了当天还没勾，自动记为「已放弃」。
-   * 只结算「上次结算之后、今天之前」这几天，一天只结一次——
-   * 这样手动恢复过的条目不会被反复标灰。 */
+   *
+   * 全表扫，不靠「上次结算到哪天」当下界：
+   *  - 一次就把所有历史漏网的补齐，包括以前只算了昨天的那种情况
+   *  - 天然幂等，已标过的 dropped 会被跳过
+   *  - 你手动「恢复正常」过的会打上 keepOpen，不再自动标回去
+   * 结算前先把该有的实例生成出来，否则那些天压根没有任务对象可标。 */
   function settle() {
     var s = DM.store.settings();
     if (!s.autoDropRepeat) return 0;
     var tk = U.todayKey();
-    var from = s.autoDropUntil || U.addDays(tk, -1);   // 头一次只算昨天，不追溯历史
-    if (from >= tk) return 0;
 
+    /* 1) 补齐历史实例 */
+    var sm = seriesMap();
+    var earliest = '';
+    Object.keys(sm).forEach(function (sid) {
+      var se = sm[sid];
+      if (!se || !se.startDate) return;
+      if (!earliest || se.startDate < earliest) earliest = se.startDate;
+    });
+    if (earliest) {
+      var back = U.addDays(tk, -LOOKBACK);
+      var fromK = earliest > back ? earliest : back;
+      var toK = U.addDays(tk, -1);
+      if (fromK <= toK) ensure(fromK, toK);
+    }
+
+    /* 2) 全表扫 */
     var hit = 0;
     db().tasks.forEach(function (t) {
       if (!t.seriesId) return;
-      if (t.date < from || t.date >= tk) return;
+      if (t.date >= tk) return;            // 今天和以后不动
       if (t.done || t.dropped) return;
+      if (t.keepOpen) return;              // 手动恢复过，别再标
       t.dropped = true;
       t.delayed = false;
       t.droppedAt = Date.now();
@@ -312,6 +333,7 @@
       hit++;
     });
 
+    if (hit) DM.store.saveSoon();
     DM.store.saveSettings({ autoDropUntil: tk });
     return hit;
   }

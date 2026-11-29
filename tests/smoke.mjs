@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261130a';
+const VERSION = '20261130b';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -826,11 +826,11 @@ DM.store.toggle('rp2');
 DM.store.upsert({ id: 'rp3', date: AU1, start: '11:00', duration: 30, title: '喝水', domain: 'health', seriesId: 's1', remind: { before: -1 } });
 DM.store.upsert({ id: 'np1', date: AU2, start: '12:00', duration: 30, title: '一次性的事', domain: 'work', remind: { before: -1 } });
 
-eq('首次结算只算昨天，命中 1 条', DM.repeat.settle(), 1);
+eq('首次结算把历史一起补齐，命中 2 条', DM.repeat.settle(), 2);
 eq('昨天没勾的变放弃', DM.store.getTask('rp1').dropped, true);
 ok('留下自动痕迹', DM.store.getTask('rp1').autoDropped === true);
 eq('已勾的不动', !!DM.store.getTask('rp2').dropped, false);
-eq('前天的不追溯', !!DM.store.getTask('rp3').dropped, false);
+eq('前天的也一并标上', DM.store.getTask('rp3').dropped, true);
 eq('普通任务不动', !!DM.store.getTask('np1').dropped, false);
 eq('结算日期推进到今天', DM.store.settings().autoDropUntil, today);
 eq('同一天再结算不重复', DM.repeat.settle(), 0);
@@ -839,13 +839,9 @@ eq('同一天再结算不重复', DM.repeat.settle(), 0);
 DM.store.clearMarks('rp1');
 eq('恢复成未完成', DM.store.getTask('rp1').dropped, false);
 ok('自动痕迹清掉', DM.store.getTask('rp1').autoDropped === undefined);
+ok('打上 keepOpen 记号', DM.store.getTask('rp1').keepOpen === true);
 eq('再结算也不碰它', DM.repeat.settle(), 0);
-
-/* 断档几天再打开：补齐这几天 */
-DM.store.saveSettings({ autoDropUntil: U.addDays(today, -3) });
-eq('补齐三天，命中 2 条', DM.repeat.settle(), 2);
-eq('昨天那条被补标', DM.store.getTask('rp1').dropped, true);
-eq('前天那条也被补标', DM.store.getTask('rp3').dropped, true);
+eq('仍是未完成', DM.store.getTask('rp1').dropped, false);
 
 /* 标记后日视图是灰块、月历是灰点 */
 DM.day.go(AU1);
@@ -853,6 +849,35 @@ await sleep(120);
 ok('航道里这块标了放弃', $('#blocks .blk').classList.contains('dropped'));
 DM.month.render();
 ok('月历那天有灰点', doc.querySelectorAll('.mcell[data-date="' + AU1 + '"] .dot.g').length === 1);
+
+/* 旧版本留下的坑：结算日已推到今天，但历史只标了昨天 —— 现在要能补上 */
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropRepeat: true, autoDropUntil: today });
+DM.store.upsert({ id: 'rp7', date: U.addDays(today, -6), start: '09:00', duration: 30, title: '漏网的', domain: 'health', seriesId: 's4', remind: { before: -1 } });
+DM.store.upsert({ id: 'rp8', date: U.addDays(today, -4), start: '09:00', duration: 30, title: '也是漏网的', domain: 'health', seriesId: 's4', remind: { before: -1 } });
+eq('结算日已到今天也照样补，命中 2 条', DM.repeat.settle(), 2);
+eq('六天前那条补标', DM.store.getTask('rp7').dropped, true);
+eq('四天前那条补标', DM.store.getTask('rp8').dropped, true);
+
+/* 实例压根没生成过的历史，也要先补出来再标 */
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropRepeat: true, autoDropUntil: '' });
+const S0 = U.addDays(today, -20);
+DM.editor.open(null, { date: S0, start: '08:00', duration: 30 });
+$('#fTitle').value = '吃药';
+$('#fRepeat .chip[data-freq="daily"]').click();
+$('#drSave').click();
+await sleep(220);
+{
+  const d = DM.store.all();
+  d.tasks = d.tasks.filter(t => !t.seriesId || t.date === S0);   // 假装这些天从没打开过
+  DM.store.saveSoon();
+  eq('缺失的历史实例先补出来再标，命中 20 条', DM.repeat.settle(), 20);
+  const left = DM.store.all().tasks.filter(t => t.seriesId && !t.done && !t.dropped && t.date < today);
+  eq('昨天及以前不留未完成的重复实例', left.length, 0);
+}
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropUntil: '' });
 
 /* 关掉开关就不再自动标 */
 DM.store.clearAll();
@@ -871,6 +896,29 @@ DM.store.upsert({ id: 'rp6', date: MT1, start: '20:00', duration: 30, title: '�
 eq('今天和明天都不动', DM.repeat.settle(), 0);
 eq('今天仍算未完成', !!DM.store.getTask('rp5').dropped, false);
 eq('明天仍算未完成', !!DM.store.getTask('rp6').dropped, false);
+DM.store.clearAll();
+DM.day.go(today);
+await sleep(90);
+
+console.log('\n\x1b[1m27. 月历时长条按档位定长\x1b[0m');
+DM.store.clearAll();
+DM.store.saveSettings({ autoDropUntil: '' });
+const M1 = today.slice(0, 8) + '01';        // 当月 1 号，保证落在当前月网格里
+const HD = [M1, U.addDays(M1, 1), U.addDays(M1, 2), U.addDays(M1, 3)];
+const HMIN = [60, 180, 360, 600];
+HD.forEach((d, i) => {
+  DM.store.upsert({ id: 'hw' + i, date: d, start: '08:00', duration: HMIN[i], title: '量' + HMIN[i], domain: 'work', remind: { before: -1 } });
+});
+DM.month.render();
+const heatEl = k => doc.querySelector('.mcell[data-date="' + k + '"] .heat');
+const wOf = k => { const i = heatEl(k) && heatEl(k).querySelector('i'); return i ? i.style.width : '-'; };
+eq('1 小时 → 30%', wOf(HD[0]), '30%');
+eq('3 小时 → 55%', wOf(HD[1]), '55%');
+eq('6 小时 → 78%', wOf(HD[2]), '78%');
+eq('10 小时 → 100%', wOf(HD[3]), '100%');
+ok('档位 class 跟着走', heatEl(HD[2]).classList.contains('h3'));
+eq('图例列出四档', doc.querySelectorAll('.heat-legend i.hh').length, 4);
+ok('没时长的格子不画条', (heatEl(U.addDays(M1, 10)) || { classList: { contains: () => false } }).classList.contains('on') === false);
 DM.store.clearAll();
 DM.day.go(today);
 await sleep(90);

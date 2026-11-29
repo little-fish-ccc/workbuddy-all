@@ -36,6 +36,8 @@
     render();
   }
 
+  /* 当天总时长分四档：≤2h / 2–5h / 5–8h / 8h 以上 */
+  var HEAT_W = [0, 30, 55, 78, 100];
   function heatOf(min) {
     if (!min) return 0;
     if (min <= 120) return 1;
@@ -44,7 +46,7 @@
     return 4;
   }
 
-  /* 当天总时长：8 小时算满格 */
+  /* 当天总时长文案，给长按/悬停提示用 */
   function durTxt(min) {
     var h = Math.floor(min / 60), mm = min % 60;
     if (!h) return mm + ' 分钟';
@@ -80,7 +82,7 @@
       if (key === selected) cls += ' sel';
 
       var heat = st.totalMin ? heatOf(st.totalMin) : 0;
-      var pct = heat ? Math.min(100, Math.round(st.totalMin / 480 * 100)) : 0;
+      var pct = heat ? HEAT_W[heat] : 0;      // 条长按档位给，不再换算「占一天几成」
 
       /* 状态各一枚小圆点，同时存在就一起排 */
       var dots = '';
@@ -92,7 +94,7 @@
       /* 圆点行与时长条各自固定占位，格子之间才对得齐 */
       var heatHtml = '<div class="heat' + (heat ? ' h' + heat + ' on' : '') + '"' +
         (heat ? ' title="当天共 ' + durTxt(st.totalMin) + '" aria-label="当天共 ' + durTxt(st.totalMin) + '"' : '') +
-        '>' + (heat ? '<i style="width:' + Math.max(8, pct) + '%"></i>' : '') + '</div>';
+        '>' + (heat ? '<i style="width:' + pct + '%"></i>' : '') + '</div>';
 
       html += '<div class="' + cls + '" data-date="' + key + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
