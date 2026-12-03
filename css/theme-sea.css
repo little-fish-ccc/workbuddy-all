@@ -171,8 +171,8 @@ html[data-theme="sea"] .grid .gl.half::before{width:3px;opacity:.55}
 
 /* 此刻线：一道往右渐隐的红线，左端一枚船位箭头 */
 html[data-theme="sea"] .nowline{
-  border-top-color:transparent;height:1.5px;
-  background:linear-gradient(90deg,rgba(168,64,42,.95),rgba(168,64,42,.42) 62%,rgba(168,64,42,.10));
+  border:0;height:2px;
+  background:linear-gradient(90deg,rgba(168,64,42,.95),rgba(168,64,42,.45) 62%,rgba(168,64,42,.10));
 }
 html[data-theme="sea"] .now-dot{
   left:-1px;top:-4px;width:8px;height:9px;border-radius:0;
