@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261203c';
+const VERSION = '20261203d';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -929,7 +929,7 @@ DM.store.saveSettings({ theme: 'sea' });
 DM.applyTheme('sea');
 eq('默认是航海风', doc.documentElement.getAttribute('data-theme'), 'sea');
 eq('默认设置里也是 sea', DM.store.settings().theme, 'sea');
-eq('航海底色写进 theme-color', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EDF1F2');
+eq('航海底色写进 theme-color', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EEF2F4');
 
 DM.applyTheme('paper');
 eq('切到纸质', doc.documentElement.getAttribute('data-theme'), 'paper');
@@ -943,7 +943,7 @@ eq('点按钮也存下来', DM.store.settings().theme, 'paper');
 
 DM.applyTheme('sea');
 eq('切回航海', doc.documentElement.getAttribute('data-theme'), 'sea');
-eq('底色切回冷调', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EDF1F2');
+eq('底色切回冷调', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EEF2F4');
 eq('未知值兜底为航海', DM.applyTheme('nope'), 'sea');
 DM.store.saveSettings({ theme: 'sea' });
 
