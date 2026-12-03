@@ -110,7 +110,8 @@ html[data-theme="sea"] .now-label{
 html[data-theme="sea"] .blk{
   border-radius:6px;
   border-left-width:3px;
-  border-color:#CFDAE0;
+  /* 只改上右下三边，左边留给 var(--c) 的色条 */
+  border-top-color:#CFDAE0;border-right-color:#CFDAE0;border-bottom-color:#CFDAE0;
   box-shadow:0 1px 2px rgba(20,56,78,.045);
 }
 html[data-theme="sea"] .blk:active{transform:none;background:#F8FBFC}
