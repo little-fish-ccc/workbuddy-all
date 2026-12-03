@@ -83,14 +83,9 @@ html[data-theme="sea"] .banner-kick{letter-spacing:.06em}
 html[data-theme="sea"] .banner-btn{background:var(--navy);border-radius:4px}
 html[data-theme="sea"] .banner-x{color:#7E93A1}
 
-/* ---------- 航道：靠字重区分整点，不加刻度 ---------- */
+/* ---------- 航道：靠字重区分整点，不加刻度也不划线 ---------- */
 html[data-theme="sea"] .axis .hour{color:#84939D;letter-spacing:.04em}
 html[data-theme="sea"] .axis .hour.major{color:var(--navy);font-weight:600}
-html[data-theme="sea"] .river::before{
-  content:"";position:absolute;left:46px;top:10px;bottom:10px;width:1px;
-  pointer-events:none;
-  background:linear-gradient(180deg,transparent,#C9D6DE 6%,#C9D6DE 94%,transparent);
-}
 html[data-theme="sea"] .grid .gl{background:#D8E2E8}
 html[data-theme="sea"] .grid .gl.half{background:#E6EDF1;border-top:0}
 
@@ -160,7 +155,7 @@ html[data-theme="sea"] .mcell{
   background:#FDFEFF;
 }
 html[data-theme="sea"] .mcell.today{
-  border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);
+  border-color:var(--navy);box-shadow:none;background:#E9F1F6;
 }
 html[data-theme="sea"] .mcell.today .dnum{color:var(--navy)}
 html[data-theme="sea"] .mcell.sel{background:#E4EDF2;border-color:#B9CCD7}
