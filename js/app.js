@@ -101,7 +101,7 @@
 
   /* ---------------- 设置面板 ---------------- */
   /* 换风格：改根节点属性即可，CSS 变量整套跟着走 */
-  var THEME_TINT = { sea: '#EDF1F2', paper: '#F5F1E7' };
+  var THEME_TINT = { sea: '#EEF2F4', paper: '#F5F1E7' };
   function applyTheme(name) {
     var t = name === 'paper' ? 'paper' : 'sea';
     document.documentElement.setAttribute('data-theme', t);
