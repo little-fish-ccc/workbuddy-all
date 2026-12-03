@@ -13,6 +13,12 @@
 - **打勾**：块右上角方框，或航标右侧的勾
 - **月历**：看哪天有活，格底的条按当天总时长分四档（≤2h / 2–5h / 5–8h / 8h+），越长越深；点任意日期进入那天的航道
 
+### 两套风格
+
+默认**航海**：冷调海图纸，墨蓝作结构色、黄铜作刻度、朱砂作标记；方角块、菱形航标、顶栏与时间轴带刻度尺。只借海图的语言（刻度、菱形、细线、经纬格），不放船、锚、舵、浪花这类具象图形。
+
+设置 → 风格 可切到**纸质**，也就是最初那套暖米色。切换即时生效，记在 `settings.theme`；`index.html` 在首屏前读一次，避免暖色闪一下。
+
 ### 一句话拆成多条
 
 标题里用**逗号、顿号、分号、竖线或换行**隔开，会自动拆成子任务：
@@ -100,7 +106,8 @@
 
 ```
 index.html          单页骨架，所有资源引用带 ?v=
-css/style.css
+css/style.css       基础布局与「纸质」主题（变量默认值）
+css/theme-sea.css   「航海」主题（html[data-theme="sea"] 下整套覆盖）
 js/store.js         数据层（localStorage + IndexedDB 附件）
 js/repeat.js        重复规则（判定、按需生成 instances）
 js/lane.js          航道布局计算（重叠分簇、贪心分列）
@@ -135,7 +142,7 @@ tests/smoke.mjs     jsdom 冒烟测试
 
 改完代码要做两件事，缺一不可：
 
-1. `index.html` 里所有 `?v=20261130b` 改成新版本（字母递增，如 `20261130c`）
+1. `index.html` 里所有 `?v=20261203a` 改成新版本（字母递增，如 `20261203b`）
 2. `sw.js` 第一行 `VERSION` 改成同一个值
 
 测试会校验这两处是否一致。
@@ -144,7 +151,7 @@ tests/smoke.mjs     jsdom 冒烟测试
 
 ```bash
 npm install
-npm test                    # jsdom 冒烟，302 项
+npm test                    # jsdom 冒烟，314 项
 python3 -m http.server 8787 # 然后开 http://localhost:8787/
 ```
 

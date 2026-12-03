@@ -100,6 +100,23 @@
   DM.app = { setView: setView, openDate: openDate, openTask: openTask, banner: banner };
 
   /* ---------------- 设置面板 ---------------- */
+  /* 换风格：改根节点属性即可，CSS 变量整套跟着走 */
+  var THEME_TINT = { sea: '#EDF1F2', paper: '#F5F1E7' };
+  function applyTheme(name) {
+    var t = name === 'paper' ? 'paper' : 'sea';
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.getElementById('themeColor');
+    if (m) m.setAttribute('content', THEME_TINT[t]);
+    var seg = $('sTheme');
+    if (seg) {
+      Array.prototype.forEach.call(seg.children, function (b) {
+        b.classList.toggle('on', b.getAttribute('data-theme') === t);
+      });
+    }
+    return t;
+  }
+  DM.applyTheme = applyTheme;
+
   function buildSettings() {
     var startSel = $('sDayStart'), endSel = $('sDayEnd');
     startSel.innerHTML = '';
@@ -149,6 +166,14 @@
         }
       });
     }
+    if ($('sTheme')) {
+      $('sTheme').addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('[data-theme]') : null;
+        if (!b) return;
+        var t = applyTheme(b.getAttribute('data-theme'));
+        DM.store.saveSettings({ theme: t });
+      });
+    }
     startSel.addEventListener('change', function () {
       DM.store.saveSettings({ dayStart: this.value });
       DM.day.render();
@@ -179,6 +204,7 @@
     if ($('sAutoDrop')) $('sAutoDrop').checked = s.autoDropRepeat !== false;
     $('sDayStart').value = s.dayStart;
     $('sDayEnd').value = s.dayEnd;
+    applyTheme(s.theme);
     $('settings').classList.add('open');
     $('settings').setAttribute('aria-hidden', 'false');
     $('mask').hidden = false;
@@ -299,6 +325,7 @@
 
   function boot() {
     DM.store.init();
+    applyTheme(DM.store.settings().theme);
     catchUpRepeat();
     settleRepeat();
     DM.editor.init();

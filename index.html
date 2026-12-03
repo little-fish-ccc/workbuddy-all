@@ -1,19 +1,27 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="sea">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <title>点卯 · 一日航道</title>
 <meta name="description" content="点卯：按时刻安排一天的航道图，打勾即完成。">
-<meta name="theme-color" content="#F5F1E7">
+<meta name="theme-color" content="#EDF1F2" id="themeColor">
+<script>
+/* 首屏之前定主题，避免暖米色闪一下 */
+try{
+  var _dm=JSON.parse(localStorage.getItem('dianmao_db_v1')||'{}');
+  if(_dm && _dm.settings && _dm.settings.theme==='paper') document.documentElement.setAttribute('data-theme','paper');
+}catch(e){}
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="点卯">
-<link rel="manifest" href="./manifest.json?v=20261130b">
-<link rel="icon" href="./icons/icon-192.png?v=20261130b">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261130b">
-<link rel="stylesheet" href="./css/style.css?v=20261130b">
+<link rel="manifest" href="./manifest.json?v=20261203a">
+<link rel="icon" href="./icons/icon-192.png?v=20261203a">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261203a">
+<link rel="stylesheet" href="./css/style.css?v=20261203a">
+<link rel="stylesheet" href="./css/theme-sea.css?v=20261203a">
 </head>
 <body>
 <div class="app" id="app">
@@ -242,6 +250,13 @@
       <label class="switch"><input type="checkbox" id="sShowDone"><i></i></label>
     </div>
     <div class="field">
+      <span class="lbl">风格</span>
+      <div class="seg" id="sTheme">
+        <button type="button" class="seg-i on" data-theme="sea">航海<span class="seg-sub">冷调海图</span></button>
+        <button type="button" class="seg-i" data-theme="paper">纸质<span class="seg-sub">暖米原版</span></button>
+      </div>
+    </div>
+    <div class="field">
       <div class="row-between">
         <span class="lbl">重复过期自动放弃</span>
         <label class="switch"><input type="checkbox" id="sAutoDrop"><i></i></label>
@@ -266,7 +281,7 @@
         <button class="btn ghost" id="btnClear">清空全部</button>
       </div>
     </div>
-    <p class="note-line" id="stVersion">点卯 v1 · 20261130b</p>
+    <p class="note-line" id="stVersion">点卯 v1 · 20261203a</p>
   </div>
   <div class="drawer-foot">
     <button class="btn primary" id="stDone">完成</button>
@@ -284,14 +299,14 @@
   <button class="sheet-cancel" id="sheetCancel" type="button">取消</button>
 </div>
 
-<script src="./js/store.js?v=20261130b"></script>
-<script src="./js/repeat.js?v=20261130b"></script>
-<script src="./js/lane.js?v=20261130b"></script>
-<script src="./js/remind.js?v=20261130b"></script>
-<script src="./js/action.js?v=20261130b"></script>
-<script src="./js/view-editor.js?v=20261130b"></script>
-<script src="./js/view-day.js?v=20261130b"></script>
-<script src="./js/view-month.js?v=20261130b"></script>
-<script src="./js/app.js?v=20261130b"></script>
+<script src="./js/store.js?v=20261203a"></script>
+<script src="./js/repeat.js?v=20261203a"></script>
+<script src="./js/lane.js?v=20261203a"></script>
+<script src="./js/remind.js?v=20261203a"></script>
+<script src="./js/action.js?v=20261203a"></script>
+<script src="./js/view-editor.js?v=20261203a"></script>
+<script src="./js/view-day.js?v=20261203a"></script>
+<script src="./js/view-month.js?v=20261203a"></script>
+<script src="./js/app.js?v=20261203a"></script>
 </body>
 </html>

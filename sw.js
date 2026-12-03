@@ -1,7 +1,7 @@
 /* 点卯 · Service Worker
  * 版本号与 index.html 的 ?v= 同步递增：改完代码改这里的一行即可
  */
-var VERSION = '20261130b';
+var VERSION = '20261203a';
 var CACHE = 'dianmao-' + VERSION;
 var V = '?v=' + VERSION;
 
@@ -11,6 +11,7 @@ var CORE = [
   './index.html',
   './manifest.json',
   './css/style.css' + V,
+  './css/theme-sea.css' + V,
   './js/store.js' + V,
   './js/repeat.js' + V,
   './js/lane.js' + V,

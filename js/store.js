@@ -80,7 +80,8 @@
   var DEFAULT_SETTINGS = {
     dayStart: '06:00', dayEnd: '24:00', notify: true, sound: true,
     showDone: true, defaultRemind: 10, firstRun: true,
-    autoDropRepeat: true, autoDropUntil: ''      // 重复过期自动放弃；已结算到的日期
+    autoDropRepeat: true, autoDropUntil: '',     // 重复过期自动放弃；已结算到的日期
+    theme: 'sea'                                  // sea=航海（默认）/ paper=暖米原版
   };
 
   function uid() {

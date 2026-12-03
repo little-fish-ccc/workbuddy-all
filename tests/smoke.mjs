@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261130b';
+const VERSION = '20261203a';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -372,7 +372,7 @@ await sleep(220);
 
 console.log('\n\x1b[1m18. 月历三种状态小圆点\x1b[0m');
 DM.store.clearAll();
-const day3 = U.addDays(today, -8);
+const day3 = today.slice(0, 8) + '05';   // 落在当月，别跨月跑到上个月网格外
 DM.store.upsert({ id: 'm1', date: day3, start: '09:00', duration: 30, title: '没做', domain: 'work', remind: { before: -1 } });
 DM.store.upsert({ id: 'm2', date: day3, start: '11:00', duration: 30, title: '放弃了', domain: 'work', remind: { before: -1 } });
 DM.store.upsert({ id: 'm3', date: day3, start: '14:00', duration: 30, title: '补做的', domain: 'work', remind: { before: -1 } });
@@ -922,6 +922,30 @@ ok('没时长的格子不画条', (heatEl(U.addDays(M1, 10)) || { classList: { c
 DM.store.clearAll();
 DM.day.go(today);
 await sleep(90);
+
+console.log('\n\x1b[1m28. 风格切换（航海 / 纸质）\x1b[0m');
+DM.store.clearAll();
+DM.store.saveSettings({ theme: 'sea' });
+DM.applyTheme('sea');
+eq('默认是航海风', doc.documentElement.getAttribute('data-theme'), 'sea');
+eq('默认设置里也是 sea', DM.store.settings().theme, 'sea');
+eq('航海底色写进 theme-color', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EDF1F2');
+
+DM.applyTheme('paper');
+eq('切到纸质', doc.documentElement.getAttribute('data-theme'), 'paper');
+eq('theme-color 跟着换', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#F5F1E7');
+ok('分段高亮跟到纸质', $('#sTheme .seg-i[data-theme="paper"]').classList.contains('on'));
+ok('航海那项取消高亮', !$('#sTheme .seg-i[data-theme="sea"]').classList.contains('on'));
+
+$('#sTheme .seg-i[data-theme="paper"]').click();
+eq('点按钮能切', doc.documentElement.getAttribute('data-theme'), 'paper');
+eq('点按钮也存下来', DM.store.settings().theme, 'paper');
+
+DM.applyTheme('sea');
+eq('切回航海', doc.documentElement.getAttribute('data-theme'), 'sea');
+eq('底色切回冷调', doc.querySelector('meta[name="theme-color"]').getAttribute('content'), '#EDF1F2');
+eq('未知值兜底为航海', DM.applyTheme('nope'), 'sea');
+DM.store.saveSettings({ theme: 'sea' });
 
 console.log('\n\x1b[1m24. 版本号一致性\x1b[0m');
 const vers = new Set(Array.from(html.matchAll(/\?v=([a-z0-9]+)/g)).map(m => m[1]));
