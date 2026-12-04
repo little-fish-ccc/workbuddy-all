@@ -52,8 +52,10 @@
   var banner = {
     refresh: function () {
       var s = DM.store.settings();
-      var info = DM.remind.bannerInfo();
       var box = $('banner');
+      /* 这条讲的是「今天」，翻到别的日子就收起来，免得和顶栏打架 */
+      if (DM.state.date && DM.state.date !== U.todayKey()) { box.hidden = true; return; }
+      var info = DM.remind.bannerInfo();
       if (!info || DM.state.bannerClosed) { box.hidden = true; return; }
       $('bannerKick').textContent = info.kick;
       $('bannerText').textContent = info.main;
@@ -86,6 +88,7 @@
     DM.state.scrolledOnce = false;
     DM.day.setDate(key);
     setView('day');
+    banner.refresh();
   }
 
   function openTask(id) {
@@ -94,6 +97,7 @@
     DM.state.date = t.date;
     DM.day.setDate(t.date);
     setView('day');
+    banner.refresh();
     setTimeout(function () { DM.editor.open(id); }, 60);
   }
 
@@ -298,6 +302,7 @@
     DM.state.followToday = d === U.todayKey();
     DM.day.setDate(d);
     if (DM.state.view === 'month') DM.month.render();
+    banner.refresh();
   }
 
   /* ---------------- 启动 ---------------- */
