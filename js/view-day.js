@@ -30,6 +30,14 @@
   }
 
   function bind() {
+    /* 顶栏副标题只放得下两三个名字，点一下看全 */
+    el.sub.addEventListener('click', function () {
+      var all = DM.store.tasksOn(state.date);
+      if (!all.length) return;
+      var items = all.map(function (t) { return (t.done ? '✓' : '') + (t.title || '未命名'); });
+      DM.toast(U.fmtDayTitle(state.date) + ' · ' + all.length + ' 件', items.join('、'));
+    });
+
     el.track.addEventListener('click', function (e) {
       // 长按刚弹过面板，这一下点击不算数
       if (Date.now() < press.until) { e.stopPropagation(); return; }
@@ -197,15 +205,49 @@
     }
   }
 
+  /* 名字串：先取标题主干（中点和空格之前那截），再按字数预算往里塞 */
+  function shortName(t) {
+    var n = String(t.title || '未命名').trim();
+    var cut = (n.split(/\s*[·・|]\s*/)[0] || n).trim();   // 中点前的主标题
+    var head = cut.split(/\s+/)[0];
+    if (head && head.length >= 2) cut = head;              // 再去掉副题里的空格段
+    return cut.length > 6 ? cut.slice(0, 6) + '…' : cut;
+  }
+  function nameList(arr, budget) {
+    var out = [], used = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var n = shortName(arr[i]);
+      var rest = budget - used;
+      if (rest < 3) break;
+      if (n.length <= rest) { out.push(n); used += n.length + 1; }
+      else { out.push(n.slice(0, Math.max(2, rest - 1)) + '…'); break; }
+    }
+    return out.join('、');
+  }
+
+  /* 这一天有几件、分别是什么；跟着所看日期走，不只报今天 */
   function attn(date) {
     var st = DM.store.stats(date);
-    if (!st.count && !st.ghosts) return '';
+    var all = DM.store.tasksOn(date).filter(function (t) { return !t.dropped; });
+    if (!st.count && !st.ghosts) return ' · 空着';
+
+    var today = U.todayKey();
+    var isToday = date === today;
+    var open = all.filter(function (t) { return !t.done; });
     var bits = [];
-    if (st.undone) bits.push('还有 ' + st.undone + ' 件');
+
+    /* 过去说「没点」，今天与将来只说件数（顶栏宽，省两个字给标题） */
+    if (open.length) {
+      bits.push(date < today ? open.length + ' 件没点' : open.length + ' 件');
+    } else if (st.done) {
+      bits.push(st.done + ' 件已点完');
+    }
     if (st.moved) bits.push(st.moved + ' 件已移走');
     if (st.dropped) bits.push(st.dropped + ' 件已放弃');
     if (!bits.length) return ' · 全部点完';
-    return ' · ' + bits.join(' · ');
+
+    var tail = open.length ? '：' + nameList(open, 11) : '';
+    return ' · ' + bits.join(' · ') + tail;
   }
 
   function scrollToFocus(o) {
