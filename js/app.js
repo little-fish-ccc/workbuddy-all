@@ -85,8 +85,7 @@
   function openDate(key) {
     DM.state.date = key;
     DM.state.followToday = key === U.todayKey();
-    DM.state.scrolledOnce = false;
-    DM.day.setDate(key);
+    DM.day.go(key);            // go 会重置滚动，让日期真的从头开始看
     setView('day');
     banner.refresh();
   }
@@ -300,7 +299,7 @@
     var d = U.addDays(DM.state.date, n);
     DM.state.date = d;
     DM.state.followToday = d === U.todayKey();
-    DM.day.setDate(d);
+    DM.day.go(d);
     if (DM.state.view === 'month') DM.month.render();
     banner.refresh();
   }
