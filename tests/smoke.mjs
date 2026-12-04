@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261203f';
+const VERSION = '20261204a';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -617,6 +617,13 @@ ok('印记写明去向', /→/.test(ghosts[0].textContent));
 ok('未完成时写「已移动」', /已移动/.test(ghosts[0].textContent));
 ok('印记有 mv 类', ghosts[0].classList.contains('mv'));
 ok('顶栏报出已移走', /1 件已移走/.test($('#daySub').textContent));
+ok('顶栏写出该日剩下的那件事', /打个电话/.test($('#daySub').textContent));
+
+/* 横幅讲的是今天，翻到别的日子要收起来 */
+DM.state.date = P0;
+DM.banner.refresh();
+eq('非今天时横幅收起', $('#banner').hidden, true);
+DM.state.date = U.todayKey();
 eq('印记不占真任务的块位', $$('#blocks .blk').length, 0);
 
 const stP = DM.store.stats(P0);
