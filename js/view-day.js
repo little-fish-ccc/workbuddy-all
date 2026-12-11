@@ -151,7 +151,7 @@
         var lab = document.createElement('span');
         lab.className = 'hour' + (m % 360 === 0 ? ' major' : '');
         lab.style.top = y + 'px';
-        lab.textContent = m === 1440 ? '24' : U.toHHMM(m).slice(0, 2) + ':00';
+        lab.textContent = U.toHHMM(m);   // 07:00 … 24:00，末尾那格也带 :00
         el.axis.appendChild(lab);
       }
       if (m === o.endMin) continue;
