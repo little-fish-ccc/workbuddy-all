@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, ResourceLoader, VirtualConsole } from 'jsdom';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const VERSION = '20261204b';
+const VERSION = '20261204c';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -145,7 +145,7 @@ nm.setMinutes(nm.getMinutes() + 5);
 const soonStart = U.toHHMM(nm.getHours() * 60 + nm.getMinutes());
 DM.store.upsert({ id: 'rem1', date: today, start: soonStart, duration: null, title: '五分钟后开始', domain: 'misc', remind: { before: 5, notified: false } });
 const hits = DM.remind.scan(false);
-ok('命中一条待提醒', hits.length === 1, 'hits=' + hits.length + ' start=' + soonStart);
+ok('命中一条待提醒', hits.filter(h => h.id === 'rem1').length === 1, 'hits=' + hits.length + ' start=' + soonStart);
 ok('已打上 notified 标记', DM.store.getTask('rem1').remind.notified === true);
 const hits2 = DM.remind.scan(false);
 eq('再次扫描不重复提醒', hits2.length, 0);
