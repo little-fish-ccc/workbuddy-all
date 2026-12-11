@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>线粒体养成</title>
+<meta name="description" content="运动 · 呼吸 · 体态 · 习惯跟练">
+<meta name="theme-color" content="#FDF7F0">
+<link rel="manifest" href="manifest.json?v=20261211a">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211a">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="线粒体养成">
+<link rel="stylesheet" href="style.css?v=20261211a">
+</head>
+<body>
+<header class="app-header">
+  <h1>线粒体养成</h1>
+  <p class="sub">运动 · 呼吸 · 体态 · 习惯跟练</p>
+</header>
+
+<main>
+  <!-- 体重/围度模块 -->
+  <section class="card" id="weight-module">
+    <div class="card-head"><span class="dot"></span>身体数据</div>
+    <div class="metric-tabs" id="metric-tabs"></div>
+    <div class="metric-form">
+      <input id="m-date" type="date">
+      <div class="input-unit">
+        <input id="m-value" type="number" step="0.1" placeholder="数值">
+        <span class="unit" id="m-unit">斤</span>
+      </div>
+      <button id="m-add">添加</button>
+    </div>
+    <div class="metric-stats" id="metric-stats"></div>
+    <div class="chart-fold" id="global-chart-fold">
+      <div class="chart-fold-head" id="global-chart-toggle">
+        <span id="global-chart-title">📈 变化曲线</span><span class="chev">▸</span>
+      </div>
+      <div class="chart-fold-body" id="global-chart"></div>
+    </div>
+    <div class="chart-fold" id="list-fold">
+      <div class="chart-fold-head" id="list-toggle">📄 历史记录<span class="chev">▸</span></div>
+      <div class="chart-fold-body" id="metric-list"></div>
+    </div>
+  </section>
+
+  <!-- 加速带 -->
+  <section id="belt-module">
+    <div class="belt" id="belt"></div>
+  </section>
+</main>
+
+<!-- 气泡详情 -->
+<div class="sheet hidden" id="bubble-detail">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div>
+        <div id="bd-title"></div>
+        <div id="bd-sub"></div>
+      </div>
+      <button id="bd-close">✕</button>
+    </div>
+
+    <div class="checkin-row">
+      <button id="bd-checkin"></button>
+      <span id="bd-total"></span>
+    </div>
+
+    <div class="cal-head">
+      <button id="cal-prev">‹</button>
+      <span id="cal-title"></span>
+      <button id="cal-next">›</button>
+    </div>
+    <div class="calendar" id="bd-calendar"></div>
+
+    <div class="note-block">
+      <label id="bd-note-label"></label>
+      <textarea id="bd-note"></textarea>
+    </div>
+
+    <div class="practice hidden" id="bd-practice">
+      <div class="prac-head">🏃 跟练助手
+        <button id="edit-steps-btn" class="mini-btn" type="button">编辑内容</button>
+      </div>
+      <div class="prac-card" id="prac-card">
+        <div class="prac-line" id="prac-line"></div>
+        <div class="prac-hint" id="prac-hint">点击开始</div>
+      </div>
+      <div class="prac-settings" id="prac-settings">
+        <label>保持吸气(秒)<input id="set-cd1" type="number" min="1"></label>
+        <label>休息(秒)<input id="set-cd2" type="number" min="1"></label>
+        <label>练习组数<input id="set-groups" type="number" min="1"></label>
+      </div>
+      <button id="prac-restart">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<!-- 加气泡弹窗 -->
+<div class="modal hidden" id="add-modal">
+  <div class="modal-box">
+    <div class="modal-title">新增气泡</div>
+    <input id="add-title" type="text" placeholder="习惯名称，如 跑步30分">
+    <label class="chk"><input id="add-practice" type="checkbox"> 包含跟练助手</label>
+    <div class="modal-actions">
+      <button id="add-cancel">取消</button>
+      <button id="add-confirm">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 跟练内容编辑弹窗 -->
+<div class="modal hidden" id="edit-steps-modal">
+  <div class="modal-box edit-box">
+    <div class="modal-title">编辑跟练内容
+      <span class="tip">每行可选「纯文字 / 图片+文字」，并可单独设置倒计时秒数</span>
+    </div>
+    <div class="edit-steps" id="edit-steps"></div>
+    <button id="edit-steps-add" class="add-line" type="button">＋ 添加一行</button>
+    <div class="modal-actions">
+      <button id="edit-steps-cancel">取消</button>
+      <button id="edit-steps-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 倒计时遮罩 -->
+<div class="cd-overlay hidden" id="cd-overlay">
+  <div class="cd-ring" id="cd-ring">
+    <div class="cd-num" id="cd-num"></div>
+    <div class="cd-tip" id="cd-tip"></div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="app.js?v=20261211a"></script>
+<script>
+/* PWA：注册 Service Worker（子目录部署，scope 用相对路径） */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
